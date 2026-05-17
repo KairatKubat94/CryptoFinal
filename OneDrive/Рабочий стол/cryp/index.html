@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Визуализатор Алгоритмов Шифрования</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --bg2: #161628;
+    --card: #1a1a2e;
+    --card2: #1e1e38;
+    --border: rgba(255,255,255,0.07);
+    --primary: #7c6aff;
+    --primary2: #9d5cff;
+    --accent: #00e5b0;
+    --accent2: #ff6b9d;
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+    --danger: #ff4d6d;
+    --success: #00c9a7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BG mesh */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(124,106,255,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 80%, rgba(157,92,255,0.1) 0%, transparent 55%),
+      radial-gradient(ellipse 40% 30% at 60% 30%, rgba(0,229,176,0.05) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .wrap { position: relative; z-index: 1; max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+  /* ── HEADER ── */
+  header {
+    padding: 48px 0 36px;
+    text-align: center;
+  }
+
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(124,106,255,0.12);
+    border: 1px solid rgba(124,106,255,0.3);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--primary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 700;
+    line-height: 1.15;
+    background: linear-gradient(135deg, #fff 30%, var(--primary) 70%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 12px;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 500;
+  }
+
+  /* ── NAV TABS ── */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin: 36px 0 40px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.02em;
+  }
+
+  .tab-btn:hover {
+    border-color: rgba(124,106,255,0.4);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .tab-btn.active {
+    background: linear-gradient(135deg, rgba(124,106,255,0.2), rgba(157,92,255,0.15));
+    border-color: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 24px rgba(124,106,255,0.2);
+  }
+
+  .tab-icon { font-size: 16px; }
+
+  /* ── SECTIONS ── */
+  .section { display: none; animation: fadeIn 0.35s ease; }
+  .section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── ALGO CARD ── */
+  .algo-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .algo-header {
+    padding: 28px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .algo-icon-wrap {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .caesar-color { background: rgba(255,107,157,0.15); border: 1px solid rgba(255,107,157,0.3); }
+  .aes-color { background: rgba(0,229,176,0.12); border: 1px solid rgba(0,229,176,0.25); }
+  .rsa-color { background: rgba(124,106,255,0.15); border: 1px solid rgba(124,106,255,0.3); }
+
+  .algo-title { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .algo-desc { color: var(--muted); font-size: 14px; line-height: 1.6; }
+
+  .algo-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .meta-tag {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .meta-tag span { color: var(--text); font-weight: 600; }
+
+  /* ── BODY ── */
+  .algo-body { padding: 28px 32px; }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+
+  .input-row.two-col { grid-template-columns: 1fr 1fr; }
+  .input-row.full { grid-template-columns: 1fr; }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  input[type="text"],
+  input[type="password"],
+  input[type="number"],
+  select,
+  textarea {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 14px;
+    padding: 12px 16px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 100%;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: rgba(124,106,255,0.5);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.1);
+  }
+
+  input[type="number"] { width: 90px; }
+
+  select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237a7a9a' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px; }
+
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 22px;
+    border-radius: 10px;
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(124,106,255,0.3);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(124,106,255,0.4); }
+
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.15); }
+
+  .btn-accent {
+    background: linear-gradient(135deg, var(--accent), #00b8d9);
+    color: #0a1a14;
+  }
+  .btn-accent:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,229,176,0.3); }
+
+  /* ── OUTPUT GRID ── */
+  .output-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  .output-box {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+
+  .output-label {
+    padding: 12px 16px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .copy-btn {
+    background: none;
+    border: none;
+    color: var(--primary);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 6px;
+    transition: background 0.2s;
+  }
+  .copy-btn:hover { background: rgba(124,106,255,0.15); }
+
+  .output-content {
+    padding: 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    min-height: 80px;
+    word-break: break-all;
+    color: var(--accent);
+  }
+
+  .output-content.placeholder { color: var(--muted); font-style: italic; }
+
+  /* ── STEPS ── */
+  .steps-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 60px;
+  }
+
+  .step-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 14px 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    opacity: 0;
+    transform: translateX(-12px);
+    transition: all 0.3s ease;
+  }
+
+  .step-item.visible { opacity: 1; transform: translateX(0); }
+
+  .step-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--primary), var(--primary2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .step-text { flex: 1; }
+  .step-title { font-weight: 700; font-size: 14px; margin-bottom: 3px; }
+  .step-desc { color: var(--muted); font-size: 13px; line-height: 1.55; font-family: 'JetBrains Mono', monospace; }
+
+  .char-step {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: all 0.2s;
+  }
+  .char-step.visible { opacity: 1; transform: translateY(0); }
+  .char-orig { color: var(--muted); }
+  .char-arrow { color: var(--primary); }
+  .char-enc { color: var(--accent); font-weight: 700; }
+  .char-skip { color: var(--muted); font-style: italic; }
+
+  .caesar-chars { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ── NOTICE ── */
+  .notice {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 13px;
+    margin-bottom: 16px;
+  }
+  .notice-warn { background: rgba(255,165,0,0.08); border: 1px solid rgba(255,165,0,0.2); color: #ffa500; }
+  .notice-info { background: rgba(0,229,176,0.07); border: 1px solid rgba(0,229,176,0.2); color: var(--accent); }
+  .notice-err { background: rgba(255,77,109,0.08); border: 1px solid rgba(255,77,109,0.25); color: var(--danger); }
+
+  /* ── COMPARISON ── */
+  .compare-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .compare-header {
+    padding: 24px 32px;
+    border-bottom: 1px solid var(--border);
+    font-size: 18px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .compare-table { width: 100%; border-collapse: collapse; }
+  .compare-table th, .compare-table td {
+    padding: 16px 24px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+  }
+  .compare-table th {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .compare-table th:not(:first-child) { text-align: center; }
+  .compare-table td:not(:first-child) { text-align: center; }
+  .compare-table td:first-child { font-weight: 600; }
+  .compare-table tr:last-child td { border-bottom: none; }
+  .compare-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  .dot { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; }
+  .dot-red::before { background: var(--danger); }
+  .dot-green::before { background: var(--success); }
+  .dot-yellow::before { background: #f59e0b; }
+
+  /* ── TIPS ── */
+  .tips-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .tip-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  .tip-title {
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tip-body { font-size: 13px; color: var(--muted); line-height: 1.65; }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 32px 0;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 13px;
+    margin-top: 24px;
+  }
+
+  /* ── SPINNER ── */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  @media (max-width: 640px) {
+    .input-row { grid-template-columns: 1fr; }
+    .output-grid { grid-template-columns: 1fr; }
+    .algo-header { flex-direction: column; }
+    .algo-body { padding: 20px 18px; }
+    .compare-table th, .compare-table td { padding: 12px 14px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-badge">🔐 Образовательный инструмент</div>
+    <h1>Визуализатор<br>Алгоритмов Шифрования</h1>
+    <p class="subtitle">Пошаговая визуализация работы Caesar, AES и RSA — без сервера, прямо в браузере</p>
+  </header>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="caesar">
+      <span class="tab-icon">📝</span> Caesar
+    </button>
+    <button class="tab-btn" data-tab="aes">
+      <span class="tab-icon">🔒</span> AES
+    </button>
+    <button class="tab-btn" data-tab="rsa">
+      <span class="tab-icon">🔑</span> RSA
+    </button>
+    <button class="tab-btn" data-tab="compare">
+      <span class="tab-icon">📊</span> Сравнение
+    </button>
+  </div>
+
+  <!-- ═══════ CAESAR ═══════ -->
+  <div id="section-caesar" class="section active">
+    <div class="algo-card">
+      <div class="algo-header">
+        <div class="algo-icon-wrap caesar-color">📝</div>
+        <div>
+          <div class="algo-title">Шифр Цезаря — Caesar Cipher</div>
+          <div class="algo-desc">Каждая буква смещается на фиксированное количество позиций в алфавите. Один из древнейших методов шифрования.</div>
+          <div class="algo-meta">
+            <div class="meta-tag">Тип: <span>подстановка</span></div>
+            <div class="meta-tag">Ключ: <span>смещение 1–25</span></div>
+            <div class="meta-tag">Стойкость: <span style="color:var(--danger)">очень низкая</span></div>
+            <div class="meta-tag">Скорость: <span style="color:var(--success)">мгновенно</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-body">
+        <div class="notice notice-warn">
+          ⚠️ Caesar взламывается перебором всех 26 вариантов за миллисекунды. Только для обучения!
+        </div>
+
+        <div class="input-row">
+          <div class="field">
+            <label>Текст</label>
+            <input type="text" id="caesar-text" placeholder="Hello World" value="Hello World">
+          </div>
+          <div class="field">
+            <label>Смещение</label>
+            <input type="number" id="caesar-shift" value="3" min="1" max="25">
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <div class="btn-row">
+              <button class="btn btn-primary" onclick="doCaesar(true)">Зашифровать</button>
+              <button class="btn btn-secondary" onclick="doCaesar(false)">Расшифровать</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="output-grid">
+          <div class="output-box">
+            <div class="output-label">
+              Результат
+              <button class="copy-btn" onclick="copyText('caesar-out')">Копировать</button>
+            </div>
+            <div class="output-content placeholder" id="caesar-out">Введите текст и нажмите «Зашифровать»</div>
+          </div>
+          <div class="output-box">
+            <div class="output-label">Пример: A→D при смещении 3</div>
+            <div class="output-content" style="color:var(--muted);font-size:12px;line-height:2">
+              A B C D E F G H I J K L M<br>
+              ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓ ↓<br>
+              <span style="color:var(--accent)">D E F G H I J K L M N O P</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <div class="output-label" style="padding:0 0 12px">Пошаговое преобразование</div>
+        <div class="caesar-chars" id="caesar-steps"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ AES ═══════ -->
+  <div id="section-aes" class="section">
+    <div class="algo-card">
+      <div class="algo-header">
+        <div class="algo-icon-wrap aes-color">🔒</div>
+        <div>
+          <div class="algo-title">AES — Advanced Encryption Standard</div>
+          <div class="algo-desc">Симметричный алгоритм: один ключ для шифрования и расшифрования. Мировой стандарт NIST с 2001 года.</div>
+          <div class="algo-meta">
+            <div class="meta-tag">Тип: <span>симметричный</span></div>
+            <div class="meta-tag">Размер ключа: <span>256 бит</span></div>
+            <div class="meta-tag">Блок: <span>128 бит</span></div>
+            <div class="meta-tag">Стойкость: <span style="color:var(--success)">очень высокая</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-body">
+        <div class="notice notice-info">
+          ✓ Используется браузерный Web Crypto API (AES-256-GCM). Данные не покидают ваш компьютер.
+        </div>
+
+        <div class="input-row two-col" style="margin-bottom:12px">
+          <div class="field">
+            <label>Текст для шифрования</label>
+            <input type="text" id="aes-text" placeholder="Secret Message">
+          </div>
+          <div class="field">
+            <label>Пароль</label>
+            <input type="password" id="aes-pass" placeholder="Ваш пароль">
+          </div>
+        </div>
+        <div class="btn-row" style="margin-bottom:20px">
+          <button class="btn btn-accent" onclick="doAES(true)">🔒 Зашифровать</button>
+          <button class="btn btn-secondary" onclick="doAES(false)">🔓 Расшифровать</button>
+        </div>
+
+        <div class="output-box" style="margin-bottom:20px">
+          <div class="output-label">
+            Результат
+            <button class="copy-btn" onclick="copyText('aes-out')">Копировать</button>
+          </div>
+          <div class="output-content placeholder" id="aes-out">Введите текст и пароль, затем нажмите «Зашифровать»</div>
+        </div>
+
+        <div class="output-label" style="padding:0 0 12px">Процесс шифрования</div>
+        <div class="steps-container" id="aes-steps">
+          <div style="color:var(--muted);font-size:13px;padding:8px 0">Шаги появятся после выполнения операции</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ RSA ═══════ -->
+  <div id="section-rsa" class="section">
+    <div class="algo-card">
+      <div class="algo-header">
+        <div class="algo-icon-wrap rsa-color">🔑</div>
+        <div>
+          <div class="algo-title">RSA — Rivest-Shamir-Adleman</div>
+          <div class="algo-desc">Асимметричный алгоритм с двумя ключами. Открытый — шифрует, секретный — расшифровывает. Основа HTTPS и цифровых подписей.</div>
+          <div class="algo-meta">
+            <div class="meta-tag">Тип: <span>асимметричный</span></div>
+            <div class="meta-tag">Ключей: <span>2 (откр. + секр.)</span></div>
+            <div class="meta-tag">Минимум: <span>2048 бит</span></div>
+            <div class="meta-tag">Стойкость: <span style="color:var(--success)">очень высокая</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="algo-body">
+        <div class="notice notice-info">
+          ✓ Ключи генерируются прямо в браузере (Web Crypto API). RSA подходит для коротких текстов.
+        </div>
+
+        <div class="input-row" style="grid-template-columns: 200px auto; margin-bottom:12px">
+          <div class="field">
+            <label>Размер ключа</label>
+            <select id="rsa-size">
+              <option value="2048">2048 бит (стандарт)</option>
+              <option value="4096">4096 бит (усиленный)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>&nbsp;</label>
+            <button class="btn btn-primary" onclick="genRSA()" id="rsa-gen-btn">⚙️ Сгенерировать ключи</button>
+          </div>
+        </div>
+
+        <div id="rsa-key-display" style="display:none;margin-bottom:16px">
+          <div class="output-grid">
+            <div class="output-box">
+              <div class="output-label">
+                Открытый ключ (public)
+                <button class="copy-btn" onclick="copyText('rsa-pub-out')">Копировать</button>
+              </div>
+              <div class="output-content" id="rsa-pub-out" style="font-size:11px;color:var(--success)"></div>
+            </div>
+            <div class="output-box">
+              <div class="output-label">
+                Секретный ключ (private)
+                <button class="copy-btn" onclick="copyText('rsa-priv-out')">Копировать</button>
+              </div>
+              <div class="output-content" id="rsa-priv-out" style="font-size:11px;color:var(--accent2)"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="rsa-encrypt-area" style="display:none">
+          <div class="divider"></div>
+          <div class="input-row two-col" style="margin-bottom:12px">
+            <div class="field">
+              <label>Текст для шифрования</label>
+              <input type="text" id="rsa-text" placeholder="Secret (до ~200 символов)">
+            </div>
+            <div class="field">
+              <label>&nbsp;</label>
+              <div class="btn-row">
+                <button class="btn btn-primary" onclick="doRSA(true)">🔒 Зашифровать</button>
+                <button class="btn btn-secondary" onclick="doRSA(false)">🔓 Расшифровать</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="output-box" style="margin-bottom:20px">
+            <div class="output-label">
+              Результат
+              <button class="copy-btn" onclick="copyText('rsa-out')">Копировать</button>
+            </div>
+            <div class="output-content placeholder" id="rsa-out">Введите текст и нажмите «Зашифровать»</div>
+          </div>
+        </div>
+
+        <div class="output-label" style="padding:0 0 12px">Процесс</div>
+        <div class="steps-container" id="rsa-steps">
+          <div style="color:var(--muted);font-size:13px;padding:8px 0">Сначала сгенерируйте ключи</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════ COMPARE ═══════ -->
+  <div id="section-compare" class="section">
+    <div class="compare-section">
+      <div class="compare-header">📊 Сравнение алгоритмов</div>
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Параметр</th>
+            <th>Caesar</th>
+            <th>AES</th>
+            <th>RSA</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Тип</td>
+            <td>Подстановка</td>
+            <td>Симметричный</td>
+            <td>Асимметричный</td>
+          </tr>
+          <tr>
+            <td>Ключей</td>
+            <td>1 (смещение)</td>
+            <td>1 (секретный)</td>
+            <td>2 (откр. + секр.)</td>
+          </tr>
+          <tr>
+            <td>Стойкость</td>
+            <td><span class="dot dot-red">Очень низкая</span></td>
+            <td><span class="dot dot-green">Очень высокая</span></td>
+            <td><span class="dot dot-green">Очень высокая</span></td>
+          </tr>
+          <tr>
+            <td>Скорость</td>
+            <td><span class="dot dot-green">Мгновенная</span></td>
+            <td><span class="dot dot-green">Высокая</span></td>
+            <td><span class="dot dot-yellow">Медленная</span></td>
+          </tr>
+          <tr>
+            <td>Применение</td>
+            <td>Только обучение</td>
+            <td>Файлы, переписка</td>
+            <td>HTTPS, подписи</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="tips-grid">
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--danger)">🚫 Caesar — не используйте!</div>
+        <div class="tip-body">Исторический интерес только. Легко подбирается перебором всех 26 вариантов за секунду.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--success)">✅ AES — для защиты данных</div>
+        <div class="tip-body">Стандарт NIST. Используйте для шифрования файлов, базы данных, конфиденциальной переписки.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--primary)">🔐 RSA — для подписей</div>
+        <div class="tip-body">Используйте для цифровых подписей, обмена ключами AES, HTTPS сертификатов.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--accent)">🔑 Управление ключами</div>
+        <div class="tip-body">Никогда не передавайте секретные ключи. Используйте надёжные пароли для AES. Храните ключи безопасно.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--primary2)">🛡️ Best Practices</div>
+        <div class="tip-body">Комбинируйте RSA для обмена ключами + AES для шифрования данных. Используйте минимум 2048 бит для RSA.</div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-title" style="color:var(--accent2)">🔍 Хеширование</div>
+        <div class="tip-body">Для паролей используйте bcrypt/Argon2, а не AES. Для проверки целостности — SHA-256.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer>
+    © 2026 Визуализатор Алгоритмов Шифрования &nbsp;·&nbsp; Создано для обучения &nbsp;·&nbsp; Работает без сервера
+  </footer>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+//  TABS
+// ══════════════════════════════════════════
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('section-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ══════════════════════════════════════════
+//  CAESAR
+// ══════════════════════════════════════════
+function doCaesar(encrypt) {
+  const text = document.getElementById('caesar-text').value;
+  const shift = parseInt(document.getElementById('caesar-shift').value) || 3;
+  if (!text) return alert('Введите текст');
+
+  const s = encrypt ? ((shift % 26) + 26) % 26 : ((-shift % 26) + 26) % 26;
+  let result = '';
+  const items = [];
+
+  for (const ch of text) {
+    if (/[a-zA-Z]/.test(ch)) {
+      const base = ch >= 'a' ? 97 : 65;
+      const enc = String.fromCharCode(((ch.charCodeAt(0) - base + s) % 26) + base);
+      result += enc;
+      items.push({ orig: ch, enc, skip: false });
+    } else {
+      result += ch;
+      items.push({ orig: ch, enc: ch, skip: true });
+    }
+  }
+
+  const out = document.getElementById('caesar-out');
+  out.textContent = result;
+  out.classList.remove('placeholder');
+
+  const container = document.getElementById('caesar-steps');
+  container.innerHTML = '';
+  items.forEach((item, i) => {
+    const el = document.createElement('div');
+    el.className = 'char-step';
+    if (item.skip) {
+      el.innerHTML = `<span class="char-skip">'${item.orig}' без изменений</span>`;
+    } else {
+      el.innerHTML = `
+        <span class="step-num" style="width:20px;height:20px;font-size:10px">${i+1}</span>
+        <span class="char-orig">${item.orig}</span>
+        <span class="char-arrow">→</span>
+        <span class="char-enc">${item.enc}</span>
+      `;
+    }
+    container.appendChild(el);
+    setTimeout(() => el.classList.add('visible'), i * 40);
+  });
+}
+
+// ══════════════════════════════════════════
+//  AES (Web Crypto API)
+// ══════════════════════════════════════════
+async function getAESKey(password, salt, mode) {
+  const enc = new TextEncoder();
+  const km = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name: 'PBKDF2', salt, iterations: 100000, hash: 'SHA-256' },
+    km,
+    { name: 'AES-GCM', length: 256 },
+    false, [mode]
+  );
+}
+
+async function doAES(encrypt) {
+  const text = document.getElementById('aes-text').value.trim();
+  const pass = document.getElementById('aes-pass').value.trim();
+  const out  = document.getElementById('aes-out');
+  const steps = document.getElementById('aes-steps');
+
+  if (!pass) { showNotice(steps, 'Введите пароль', 'err'); return; }
+
+  if (encrypt) {
+    if (!text) { showNotice(steps, 'Введите текст', 'err'); return; }
+    try {
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const iv   = crypto.getRandomValues(new Uint8Array(12));
+      const key  = await getAESKey(pass, salt, 'encrypt');
+      const enc  = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+
+      const buf = new Uint8Array(16 + 12 + enc.byteLength);
+      buf.set(salt, 0); buf.set(iv, 16); buf.set(new Uint8Array(enc), 28);
+      const result = btoa(String.fromCharCode(...buf));
+
+      out.textContent = result;
+      out.classList.remove('placeholder');
+
+      showSteps(steps, [
+        ['Подготовка', `Исходный текст: "${text}" (${text.length} симв.)`],
+        ['Генерация ключа', 'Пароль → 256-битный ключ через PBKDF2-SHA256 (100 000 итераций)'],
+        ['Инициализация', 'Создан случайный IV (12 байт) и соль (16 байт)'],
+        ['Шифрование AES-GCM', 'Текст зашифрован. AES-GCM обеспечивает шифрование + аутентификацию'],
+        ['Кодирование', `Упакован в Base64: ${result.slice(0, 50)}…`]
+      ]);
+    } catch(e) { showNotice(steps, 'Ошибка: ' + e.message, 'err'); }
+  } else {
+    const ct = out.classList.contains('placeholder') ? '' : out.textContent.trim();
+    if (!ct) { showNotice(steps, 'Сначала зашифруйте текст', 'err'); return; }
+    try {
+      const buf  = Uint8Array.from(atob(ct), c => c.charCodeAt(0));
+      const salt = buf.slice(0, 16);
+      const iv   = buf.slice(16, 28);
+      const data = buf.slice(28);
+      const key  = await getAESKey(pass, salt, 'decrypt');
+      const dec  = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data);
+      const res  = new TextDecoder().decode(dec);
+
+      out.textContent = res;
+      out.style.color = 'var(--accent2)';
+      setTimeout(() => { out.style.color = ''; }, 2000);
+
+      showSteps(steps, [
+        ['Получение данных', 'Base64 декодирован → соль (16 байт) + IV (12 байт) + данные'],
+        ['Восстановление ключа', 'Тот же пароль → тот же 256-битный ключ через PBKDF2'],
+        ['Расшифрование AES-GCM', 'Данные расшифрованы и проверена целостность (тег аутентификации)'],
+        ['Результат', `Текст восстановлен: "${res}"`]
+      ]);
+    } catch(e) { showNotice(steps, 'Ошибка: неверный пароль или данные повреждены', 'err'); }
+  }
+}
+
+// ══════════════════════════════════════════
+//  RSA (Web Crypto API)
+// ══════════════════════════════════════════
+let _rsaKeyPair = null;
+
+async function genRSA() {
+  const btn = document.getElementById('rsa-gen-btn');
+  const steps = document.getElementById('rsa-steps');
+  const size = parseInt(document.getElementById('rsa-size').value);
+
+  btn.innerHTML = '<span class="spinner"></span> Генерация…';
+  btn.disabled = true;
+  steps.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:8px 0">⏳ Генерируем ключи, подождите…</div>';
+
+  try {
+    _rsaKeyPair = await crypto.subtle.generateKey(
+      { name: 'RSA-OAEP', modulusLength: size, publicExponent: new Uint8Array([1,0,1]), hash: 'SHA-256' },
+      true, ['encrypt', 'decrypt']
+    );
+
+    // Export to display
+    const pubBuf  = await crypto.subtle.exportKey('spki', _rsaKeyPair.publicKey);
+    const privBuf = await crypto.subtle.exportKey('pkcs8', _rsaKeyPair.privateKey);
+    const pubB64  = btoa(String.fromCharCode(...new Uint8Array(pubBuf)));
+    const privB64 = btoa(String.fromCharCode(...new Uint8Array(privBuf)));
+
+    document.getElementById('rsa-pub-out').textContent  = pubB64.slice(0, 120) + '…';
+    document.getElementById('rsa-priv-out').textContent = privB64.slice(0, 120) + '…';
+    document.getElementById('rsa-key-display').style.display = 'block';
+    document.getElementById('rsa-encrypt-area').style.display = 'block';
+
+    showSteps(steps, [
+      ['Выбор простых чисел', `Генерированы два больших простых числа p и q (${size} бит)`],
+      ['Расчёт n', 'n = p × q — публичный модуль'],
+      ['Функция Эйлера', 'φ(n) = (p−1) × (q−1)'],
+      ['Открытый показатель e', 'e = 65537 — стандартное значение, взаимно простое с φ(n)'],
+      ['Секретный показатель d', 'd: e × d ≡ 1 (mod φ(n)) — вычислен расширенным алгоритмом Евклида'],
+      ['Ключи сформированы', `Открытый ключ (e, n) и секретный ключ (d, n) готовы. ${size} бит.`]
+    ]);
+  } catch(e) { showNotice(steps, 'Ошибка: ' + e.message, 'err'); }
+
+  btn.innerHTML = '✓ Перегенерировать ключи';
+  btn.disabled = false;
+}
+
+async function doRSA(encrypt) {
+  if (!_rsaKeyPair) { alert('Сначала сгенерируйте ключи'); return; }
+  const text  = document.getElementById('rsa-text').value.trim();
+  const out   = document.getElementById('rsa-out');
+  const steps = document.getElementById('rsa-steps');
+
+  if (encrypt) {
+    if (!text) { showNotice(steps, 'Введите текст', 'err'); return; }
+    try {
+      const enc = await crypto.subtle.encrypt(
+        { name: 'RSA-OAEP' }, _rsaKeyPair.publicKey, new TextEncoder().encode(text)
+      );
+      const result = [...new Uint8Array(enc)].map(b => b.toString(16).padStart(2,'0')).join('');
+      out.textContent = result;
+      out.classList.remove('placeholder');
+      out.style.color = 'var(--accent)';
+
+      showSteps(steps, [
+        ['Подготовка', `Текст "${text}" преобразован в байты`],
+        ['OAEP Padding', 'Применён OAEP-SHA256 padding для безопасности'],
+        ['Шифрование', 'C = M^e mod n — зашифровано открытым ключом'],
+        ['Кодирование', `Результат (${enc.byteLength} байт): ${result.slice(0,60)}…`],
+        ['Готово', 'Расшифровать сможет только владелец секретного ключа']
+      ]);
+    } catch(e) { showNotice(steps, 'Текст слишком длинный для RSA. Используйте до ~200 символов.', 'err'); }
+  } else {
+    const hex = out.classList.contains('placeholder') ? '' : out.textContent.trim();
+    if (!hex) { showNotice(steps, 'Сначала зашифруйте текст', 'err'); return; }
+    try {
+      const buf = new Uint8Array(hex.match(/.{2}/g).map(b => parseInt(b, 16)));
+      const dec = await crypto.subtle.decrypt({ name: 'RSA-OAEP' }, _rsaKeyPair.privateKey, buf);
+      const res = new TextDecoder().decode(dec);
+      out.textContent = res;
+      out.style.color = 'var(--accent2)';
+
+      showSteps(steps, [
+        ['Получение данных', `Hex-данные (${buf.length} байт) готовы к расшифрованию`],
+        ['Расшифрование', 'M = C^d mod n — расшифровано секретным ключом'],
+        ['Результат', `Текст восстановлен: "${res}"`]
+      ]);
+    } catch(e) { showNotice(steps, 'Ошибка расшифрования', 'err'); }
+  }
+}
+
+// ══════════════════════════════════════════
+//  HELPERS
+// ══════════════════════════════════════════
+function showSteps(container, steps) {
+  container.innerHTML = '';
+  steps.forEach(([title, desc], i) => {
+    const el = document.createElement('div');
+    el.className = 'step-item';
+    el.innerHTML = `
+      <div class="step-num">${i+1}</div>
+      <div class="step-text">
+        <div class="step-title">${title}</div>
+        <div class="step-desc">${desc}</div>
+      </div>`;
+    container.appendChild(el);
+    setTimeout(() => el.classList.add('visible'), i * 100);
+  });
+}
+
+function showNotice(container, msg, type) {
+  container.innerHTML = `<div class="notice notice-${type === 'err' ? 'err' : 'info'}">${msg}</div>`;
+}
+
+function copyText(id) {
+  const el = document.getElementById(id);
+  const text = el.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = el.textContent;
+    el.textContent = '✓ Скопировано!';
+    el.style.color = 'var(--success)';
+    setTimeout(() => { el.textContent = orig; el.style.color = ''; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
